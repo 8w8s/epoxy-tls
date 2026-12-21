@@ -243,7 +243,7 @@ fn insert_default_headers(
 	}
 	// Advertise only what the decoders in fetch() answer. Real Chrome
 	// also sends zstd from 123 on; that waits on a wasm32-safe
-	// decompressor and stays tracked in lobsterbs/Zeolite #718.
+	// decompressor and stays tracked in 8w8s/Zeolite #718.
 	cfg_if! {
 		if #[cfg(feature = "full")] {
 			headers_map.insert(ACCEPT_ENCODING, HeaderValue::from_static("gzip, deflate, br"));
@@ -512,15 +512,15 @@ impl EpoxyClient {
 		#[cfg(feature = "full")]
 		builder.http2_max_concurrent_reset_streams(10); // set back to default, on wasm it is 0
 		// Chromium advertises a 32 KiB max frame size; the rest of the
-		// handshake SETTINGS shape is applied by the lobsterbs h2 fork.
+		// handshake SETTINGS shape is applied by the 8w8s h2 fork.
 		#[cfg(feature = "full")]
 		builder.http2_max_frame_size(32768);
 
 		// Per-identity h2 wire profile (lyrebird capture-truth): the
-		// lobsterbs h2 fork reads the process-global profile at client
+		// 8w8s h2 fork reads the process-global profile at client
 		// handshake time. Native keeps the Chromium-compatible shape epoxy
 		// has shipped since 2026-11-23; Brave and Firefox apply the
-		// capture-pinned handshake shapes from lobsterbs/lyrebird
+		// capture-pinned handshake shapes from 8w8s/lyrebird
 		// tools/capture/h2shapes.py (seed SETTINGS order, handshake
 		// connection WINDOW_UPDATE, request pseudo-header order, HEADERS
 		// PRIORITY payload).
