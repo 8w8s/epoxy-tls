@@ -27,9 +27,9 @@ jobs:
           set -eu
           for p in patches/*.patch; do
             name=$(basename "$p")
-            curl -fsSL "https://raw.githubusercontent.com/lobsterbs/lyrebird/main/patches/$name" -o "/tmp/$name"
+            curl -fsSL "https://raw.githubusercontent.com/8w8s/lyrebird/main/patches/$name" -o "/tmp/$name"
             diff -q "$p" "/tmp/$name" || {
-              echo "::error::$name drifts from lobsterbs/lyrebird main"
+              echo "::error::$name drifts from 8w8s/lyrebird main"
               exit 1
             }
           done
