@@ -159,28 +159,23 @@ impl EpoxyWebSocket {
 	}
 
 	pub async fn send(&self, payload: EpoxyWebSocketInput) -> Result<(), EpoxyError> {
-		let ret = if let Some(str) = payload.as_string() {
-			self.tx
-				.lock()
-				.await
-				.write_frame(Frame::text(Payload::Owned(str.as_bytes().to_vec())))
-				.await
-				.map_err(EpoxyError::from)
+		let frame = if let Some(str) = payload.as_string() {
+			Frame::text(Payload::Owned(str.as_bytes().to_vec()))
 		} else if let Some(binary) = payload.dyn_ref::<ArrayBuffer>() {
-			self.tx
-				.lock()
-				.await
-				.write_frame(Frame::binary(Payload::Owned(
-					Uint8Array::new(binary).to_vec(),
-				)))
-				.await
-				.map_err(EpoxyError::from)
+			Frame::binary(Payload::Owned(Uint8Array::new(binary).to_vec()))
 		} else {
-			Err(EpoxyError::WsInvalidPayload(format!(
-				"{:?}",
-				JsValue::from(payload)
-			)))
+			let err = EpoxyError::WsInvalidPayload(format!("{:?}", JsValue::from(payload)));
+			let _ = self.onerror.call1(&JsValue::null(), &err.to_string().into());
+			return Err(err);
 		};
+		let mut tx = self.tx.lock().await;
+		let ret = async {
+			tx.write_frame(frame).await?;
+			tx.flush().await?;
+			Ok::<(), fastwebsockets::WebSocketError>(())
+		}
+		.await
+		.map_err(EpoxyError::from);
 
 		match ret {
 			Ok(ok) => Ok(ok),
@@ -194,12 +189,13 @@ impl EpoxyWebSocket {
 	}
 
 	pub async fn close(&self, code: u16, reason: String) -> Result<(), EpoxyError> {
-		let ret = self
-			.tx
-			.lock()
-			.await
-			.write_frame(Frame::close(code, reason.as_bytes()))
-			.await;
+		let mut tx = self.tx.lock().await;
+		let ret = async {
+			tx.write_frame(Frame::close(code, reason.as_bytes())).await?;
+			tx.flush().await?;
+			Ok::<(), fastwebsockets::WebSocketError>(())
+		}
+		.await;
 		match ret {
 			Ok(ok) => Ok(ok),
 			Err(err) => {
