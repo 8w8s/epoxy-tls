@@ -96,14 +96,16 @@ diff -ruN a/rustls/src/client/hs.rs b/rustls/src/client/hs.rs
              }
          }
          if let Some(groups) = &mut exts.named_groups {
-@@ -406,32 +408,46 @@
+@@ -406,32 +408,48 @@
                  groups,
                  profile.named_groups,
              );
 +            if profile.grease && !profile.named_groups.is_empty() {
 +                groups.insert(0, crate::NamedGroup::Unknown(grease_group));
-+                if let Some(shares) = &mut exts.key_shares {
-+                    shares.insert(0, KeyShareEntry::new(crate::NamedGroup::Unknown(grease_group), [0x00u8]));
++                if retryreq.is_none() {
++                    if let Some(shares) = &mut exts.key_shares {
++                        shares.insert(0, KeyShareEntry::new(crate::NamedGroup::Unknown(grease_group), [0x00u8]));
++                    }
 +                }
 +            }
          }
